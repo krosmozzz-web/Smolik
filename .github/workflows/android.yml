@@ -21,6 +21,16 @@ jobs:
       - name: Собрать APK
         run: |
           cd "$PROJ"
+          # версия приложения
+          sed -i -e 's/^version = .*/version = "0.7.0"/' -e 's/^version_name = .*/version_name = "0.7.0"/' -e 's/^version_code = .*/version_code = 7/' app/Cargo.toml
+          # иконка: icon.png лежит в корне репозитория
+          mkdir -p app/res/mipmap-xxxhdpi app/res/mipmap-anydpi-v26 app/res/values
+          cp "$GITHUB_WORKSPACE/icon.png" app/res/mipmap-xxxhdpi/ic_fg.png
+          printf '<resources><color name="ic_bg">#141416</color></resources>\n' > app/res/values/colors.xml
+          printf '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ic_bg"/><foreground android:drawable="@mipmap/ic_fg"/></adaptive-icon>\n' > app/res/mipmap-anydpi-v26/ic_launcher.xml
+          grep -q '^icon = ' app/Cargo.toml || sed -i 's|^\[package.metadata.android\]$|&\nres = "res"\nicon = "@mipmap/ic_launcher"|' app/Cargo.toml
+          # приложение загружает библиотеку game, значит и бинарник должен называться game
+          grep -q '^\[\[bin\]\]' app/Cargo.toml || printf '\n[[bin]]\nname = "game"\npath = "src/main.rs"\n' >> app/Cargo.toml
           # Android 12+ не ставит APK без android:exported у главного экрана
           grep -q 'android:exported' app/Cargo.toml || printf '\n[package.metadata.android.activity_attributes]\n"android:exported" = "true"\n' >> app/Cargo.toml
           docker run --rm -i -v "$PWD":/root/src -v "$JAVA_HOME_17_X64":/jdk17:ro -v /usr/bin/zip:/hostzip:ro -v /lib/x86_64-linux-gnu:/hostlib:ro -w /root/src/app notfl3/cargo-apk bash -s <<'EOF'
@@ -47,7 +57,11 @@ jobs:
           export PATH="$BT:$PATH"
           cargo quad-apk build --release
           # проверяем, что пометка попала в готовый APK
-          "$BT/aapt" dump xmltree ../target/android-artifacts/release/apk/smolik-app.apk AndroidManifest.xml | grep android:exported
+          "$BT/aapt" dump xmltree ../target/android-artifacts/release/apk/game.apk AndroidManifest.xml | grep android:exported
+          # без этой библиотеки игра вылетает при запуске
+          "$BT/aapt" list ../target/android-artifacts/release/apk/game.apk | grep lib/arm64-v8a/libgame.so
+          # в логе будут версия и иконка из готового APK
+          "$BT/aapt" dump badging ../target/android-artifacts/release/apk/game.apk | grep -E "versionName|application-icon"
           EOF
           # контейнер работает от root: возвращаем файлы раннеру, иначе APK не загрузить
           sudo chown -R "$(id -u):$(id -g)" target
