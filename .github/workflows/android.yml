@@ -27,6 +27,10 @@ jobs:
             rustup default stable
             rustup target add armv7-linux-androideabi aarch64-linux-android
             cargo install --git https://github.com/not-fl3/cargo-quad-apk --rev d411c8fe1c08339e46d7dc6b40ac04ea5e3a01b6 --locked --force
+            # новому сборщику нужны SDK 36, которых в образе нет
+            yes | find /opt/android-sdk-linux -name sdkmanager -type f -exec {} --sdk_root=/opt/android-sdk-linux 'platforms;android-36' 'build-tools;36.0.0-rc5' \; -quit
+            export PATH=/opt/android-sdk-linux/build-tools/36.0.0-rc5:\$PATH
+            test -f /opt/android-sdk-linux/platforms/android-36/android.jar
             cargo quad-apk build --release
           "
       - uses: actions/upload-artifact@v4
