@@ -21,6 +21,8 @@ jobs:
       - name: Собрать APK
         run: |
           cd "$PROJ"
+          # Android 12+ не ставит APK без android:exported у главного экрана
+          grep -q 'android:exported' app/Cargo.toml || printf '\n[package.metadata.android.activity_attributes]\n"android:exported" = "true"\n' >> app/Cargo.toml
           docker run --rm -i -v "$PWD":/root/src -v "$JAVA_HOME_17_X64":/jdk17:ro -v /usr/bin/zip:/hostzip:ro -v /lib/x86_64-linux-gnu:/hostlib:ro -w /root/src/app notfl3/cargo-apk bash -s <<'EOF'
           set -e
           # сборщик вызывает zip, а в образе его нет: берём с раннера вместе с его библиотеками
@@ -44,6 +46,8 @@ jobs:
           "$BT/d8" --version
           export PATH="$BT:$PATH"
           cargo quad-apk build --release
+          # проверяем, что пометка попала в готовый APK
+          "$BT/aapt" dump xmltree ../target/android-artifacts/release/apk/smolik-app.apk AndroidManifest.xml | grep android:exported
           EOF
           # контейнер работает от root: возвращаем файлы раннеру, иначе APK не загрузить
           sudo chown -R "$(id -u):$(id -g)" target
