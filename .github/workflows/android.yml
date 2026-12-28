@@ -23,6 +23,8 @@ jobs:
           cd "$PROJ"
           docker run --rm -i -v "$PWD":/root/src -v "$JAVA_HOME_17_X64":/jdk17:ro -w /root/src/app notfl3/cargo-apk bash -s <<'EOF'
           set -e
+          # сборщик вызывает zip, а в образе его нет
+          command -v zip >/dev/null || { apt-get update && apt-get install -y zip; }
           # в образе Rust 1.79: свежие зависимости на нём не собираются
           rustup default stable
           rustup target add armv7-linux-androideabi aarch64-linux-android
