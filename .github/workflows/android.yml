@@ -45,7 +45,10 @@ jobs:
           export PATH="$BT:$PATH"
           cargo quad-apk build --release
           EOF
+          # контейнер работает от root: возвращаем файлы раннеру, иначе APK не загрузить
+          sudo chown -R "$(id -u):$(id -g)" target
       - uses: actions/upload-artifact@v4
         with:
           name: smolik-apk
+          if-no-files-found: error
           path: ${{ env.PROJ }}/target/android-artifacts/**/*.apk
