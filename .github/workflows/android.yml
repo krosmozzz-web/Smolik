@@ -54,6 +54,10 @@ jobs:
           printf '#!/bin/sh\nexec /jdk17/bin/java -jar %s/lib/apksigner.jar "$@"\n' "$BT" > "$BT/apksigner"
           chmod +x "$BT/d8" "$BT/apksigner"
           "$BT/d8" --version
+          # без --auto-add-overlay aapt2 не принимает новые ресурсы (нашу иконку)
+          mv "$BT/aapt2" "$BT/aapt2.real"
+          printf '#!/bin/sh\nif [ "$1" = link ]; then shift; set -- link --auto-add-overlay "$@"; fi\nexec %s/aapt2.real "$@"\n' "$BT" > "$BT/aapt2"
+          chmod +x "$BT/aapt2"
           export PATH="$BT:$PATH"
           cargo quad-apk build --release
           # проверяем, что пометка попала в готовый APK
