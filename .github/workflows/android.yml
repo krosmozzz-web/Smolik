@@ -8,7 +8,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Распаковать проект, если залит одним архивом
         run: |
-          if [ -f smolik-rs-online.zip ]; then unzip -q smolik-rs-online.zip && cd smolik-rs; fi
+          if [ -f smolik-rs-online.zip ]; then unzip -oq smolik-rs-online.zip && cd smolik-rs; fi
           cargo test -p smolik-core
   apk:
     runs-on: ubuntu-latest
@@ -16,13 +16,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Распаковать проект, если залит одним архивом
         run: |
-          if [ -f smolik-rs-online.zip ]; then unzip -q smolik-rs-online.zip; fi
+          if [ -f smolik-rs-online.zip ]; then unzip -oq smolik-rs-online.zip; fi
           if [ -d smolik-rs ]; then echo "PROJ=smolik-rs" >> "$GITHUB_ENV"; else echo "PROJ=." >> "$GITHUB_ENV"; fi
       - name: Собрать APK
         run: |
           cd "$PROJ"
+          grep -q "fn tile" app/src/ui.rs || { echo "В репозитории старый архив smolik-rs-online.zip, залейте новый"; exit 1; }
           # версия приложения
-          sed -i -e 's/^version = .*/version = "0.7.1"/' -e 's/^version_name = .*/version_name = "0.7.1"/' -e 's/^version_code = .*/version_code = 8/' app/Cargo.toml
+          sed -i -e 's/^version = .*/version = "0.8.0"/' -e 's/^version_name = .*/version_name = "0.8.0"/' -e 's/^version_code = .*/version_code = 10/' app/Cargo.toml
           # иконка: icon.png лежит в корне репозитория
           mkdir -p app/res/mipmap-xxxhdpi app/res/mipmap-anydpi-v26 app/res/values
           cp "$GITHUB_WORKSPACE/icon.png" app/res/mipmap-xxxhdpi/ic_fg.png
