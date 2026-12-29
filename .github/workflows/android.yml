@@ -31,6 +31,8 @@ jobs:
           grep -q '^icon = ' app/Cargo.toml || sed -i 's|^\[package.metadata.android\]$|&\nres = "res"\nicon = "@mipmap/ic_launcher"|' app/Cargo.toml
           # приложение загружает библиотеку game, значит и бинарник должен называться game
           grep -q '^\[\[bin\]\]' app/Cargo.toml || printf '\n[[bin]]\nname = "game"\npath = "src/main.rs"\n' >> app/Cargo.toml
+          # бинарник game для сборщика «дополнительный»: имя пакета и название задаются ему отдельно
+          grep -q 'package.metadata.android.bin' app/Cargo.toml || printf '\n[[package.metadata.android.bin]]\nname = "game"\npackage_name = "com.smolik.game"\nlabel = "Smolik"\n' >> app/Cargo.toml
           # Android 12+ не ставит APK без android:exported у главного экрана
           grep -q 'android:exported' app/Cargo.toml || printf '\n[package.metadata.android.activity_attributes]\n"android:exported" = "true"\n' >> app/Cargo.toml
           [ -n "$KEYSTORE_B64" ] || { echo "Нет секрета KEYSTORE_B64"; exit 1; }
@@ -66,6 +68,7 @@ jobs:
           # без этой библиотеки игра вылетает при запуске
           "$BT/aapt" list ../target/android-artifacts/release/apk/game.apk | grep lib/arm64-v8a/libgame.so
           # в логе будут версия и иконка из готового APK
+          "$BT/aapt" dump badging ../target/android-artifacts/release/apk/game.apk | grep "name='com.smolik.game'"
           "$BT/aapt" dump badging ../target/android-artifacts/release/apk/game.apk | grep -E "versionName|application-icon"
           EOF
           # контейнер работает от root: возвращаем файлы раннеру, иначе APK не загрузить
