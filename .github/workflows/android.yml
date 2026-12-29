@@ -21,9 +21,10 @@ jobs:
       - name: Собрать APK
         run: |
           cd "$PROJ"
-          grep -q "fn tile" app/src/ui.rs || { echo "В репозитории старый архив smolik-rs-online.zip, залейте новый"; exit 1; }
+          [ -f app/src/fx.rs ] || { echo "В репозитории старый архив smolik-rs-online.zip, залейте новый"; exit 1; }
+          [ -f "$GITHUB_WORKSPACE/icon.png" ] || { echo "Нет icon.png в корне репозитория"; exit 1; }
           # версия приложения
-          sed -i -e 's/^version = .*/version = "0.8.0"/' -e 's/^version_name = .*/version_name = "0.8.0"/' -e 's/^version_code = .*/version_code = 10/' app/Cargo.toml
+          sed -i -e 's/^version = .*/version = "1.0.0"/' -e 's/^version_name = .*/version_name = "1.0.0"/' -e 's/^version_code = .*/version_code = 20/' app/Cargo.toml
           # иконка: icon.png лежит в корне репозитория
           mkdir -p app/res/mipmap-xxxhdpi app/res/mipmap-anydpi-v26 app/res/values
           cp "$GITHUB_WORKSPACE/icon.png" app/res/mipmap-xxxhdpi/ic_fg.png
